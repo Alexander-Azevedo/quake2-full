@@ -769,6 +769,37 @@ void PM_CatagorizePosition (void)
 
 }
 
+// WallKick function ye 
+void PM_WallKick(void)
+{
+	vec3_t end, normal;
+	trace_t trace;
+	float closest = 1.0f;
+	int side;
+
+	for (side = 0; side < 4; side++)
+	{
+		VectorCopy(pml.origin, end);
+		end[side / 2] += (side & 1) ? 12 : -12;
+
+		trace = pm->trace(pml.origin, pm->mins, pm->maxs, end);
+		if (trace.startsolid || trace.allsolid || trace.fraction >= closest)
+			continue;
+
+		if (!(trace.contents & CONTENTS_SOLID) ||
+			fabs(trace.plane.normal[2]) > 0.2f)
+			continue;
+
+		closest = trace.fraction;
+		VectorCopy(trace.plane.normal, normal);
+	}
+
+	if (closest < 1.0f)
+	{
+		pml.velocity[0] = normal[0] * 350;
+		pml.velocity[1] = normal[1] * 350;
+	}
+}
 
 /*
 =============
@@ -777,6 +808,9 @@ PM_CheckJump
 */
 void PM_CheckJump (void)
 {
+	if (pm->groundentity || pm->waterlevel >= 2 || pml.ladder)
+		pm->s.pm_flags &= ~PMF_AIR_JUMP_READY;
+
 	if (pm->s.pm_flags & PMF_TIME_LAND)
 	{	// hasn't been long enough since landing to jump again
 		return;
@@ -812,7 +846,21 @@ void PM_CheckJump (void)
 	}
 
 	if (pm->groundentity == NULL)
-		return;		// in air, so no effect
+	{
+		if (pm->s.pm_flags & PMF_AIR_JUMP_READY)
+		{
+			pm->s.pm_flags &= ~PMF_AIR_JUMP_READY;
+			pm->s.pm_flags |= PMF_JUMP_HELD;
+			PM_WallKick();
+			pml.velocity[2] = 270;
+		}
+
+		return;
+	}
+
+	if (pm->s.pm_type == PM_NORMAL && !pml.ladder &&
+		Q_stricmp(Cvar_VariableString("game"), "titanfall") == 0)
+		pm->s.pm_flags |= PMF_AIR_JUMP_READY;
 
 	pm->s.pm_flags |= PMF_JUMP_HELD;
 
@@ -1333,7 +1381,15 @@ void Pmove (pmove_t *pmove)
 	else
 	{
 		PM_CheckJump ();
-
+		if ((pm->cmd.buttons & BUTTON_LONG_JUMP) && pm->groundentity && pm->s.pm_type == PM_NORMAL && pm->cmd.forwardmove > 0 &&
+			pm->waterlevel < 2 && !pml.ladder && !(pm->s.pm_flags & (PMF_DUCKED | PMF_TIME_LAND)))
+		{
+			pm->groundentity = NULL;
+			pm->s.pm_flags |= PMF_JUMP_HELD | PMF_AIR_JUMP_READY;
+			pml.velocity[0] *= 1.6f;
+			pml.velocity[1] *= 1.6f;
+			pml.velocity[2] = 270;
+		}
 		PM_Friction ();
 
 		if (pm->waterlevel >= 2)

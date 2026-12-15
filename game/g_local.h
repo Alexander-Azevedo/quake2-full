@@ -601,6 +601,9 @@ extern	gitem_t	itemlist[];
 //
 void Cmd_Help_f (edict_t *ent);
 void Cmd_Score_f (edict_t *ent);
+#define MECH_LOW_HEALTH 50
+void Mech_Summon(edict_t* ent);
+void Mech_Use(edict_t* ent);
 
 //
 // g_items.c
@@ -956,6 +959,15 @@ struct gclient_s
 	int			flood_whenhead;		// head pointer for when said
 
 	float		respawn_time;		// can respawn when time > this
+
+	// My personal variables
+	float		dash_time;
+	float		roll_time;
+	int			regen_until;
+	int		shield_until;
+	int		quick_dash_until;
+	int			ammo_regen_until;
+	int			mech_repair_until;
 
 	edict_t		*chase_target;		// player we are chasing
 	qboolean	update_chase;		// need to update chase info?

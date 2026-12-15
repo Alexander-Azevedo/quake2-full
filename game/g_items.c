@@ -52,6 +52,8 @@ static int	power_shield_index;
 void Use_Quad (edict_t *ent, gitem_t *item);
 static int	quad_drop_timeout_hack;
 
+void RunPerks(edict_t* ent);
+
 //======================================================================
 
 /*
@@ -193,6 +195,45 @@ void Drop_General (edict_t *ent, gitem_t *item)
 
 
 //======================================================================
+
+//My personal booleans for perks
+
+qboolean Pickup_Regen(edict_t* ent, edict_t* other)
+{
+	other->client->regen_until = level.framenum + 200;
+	return true;
+}
+
+qboolean Pickup_Shield(edict_t* ent, edict_t* other)
+{
+	other->client->shield_until = level.framenum + 200;
+	return true;
+}
+
+qboolean Pickup_QuickDash(edict_t* ent, edict_t* other)
+{
+	other->client->quick_dash_until = level.framenum + 200;
+	return true;
+}
+
+qboolean Pickup_AmmoRegen(edict_t* ent, edict_t* other)
+{
+	other->client->ammo_regen_until = level.framenum + 200;
+	return true;
+}
+
+qboolean Pickup_MechRepair(edict_t* ent, edict_t* other)
+{
+	other->client->mech_repair_until = level.framenum + 200;
+	return true;
+}
+
+qboolean PerkTick(int until)
+{
+	int left = until - level.framenum;
+	return left >= 0 && left < 200 && left % 20 == 0;
+}
+
 
 qboolean Pickup_Adrenaline (edict_t *ent, edict_t *other)
 {
@@ -1824,6 +1865,114 @@ gives +1 to maximum health
 		0,
 /* precache */ ""
 	},
+
+// Perk pickup for my perk system! (copied adrenaline basically) 
+	{
+		"item_regen",
+		Pickup_Regen,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/adrenal/tris.md2", EF_ROTATE,
+		NULL,
+		/* icon */		"p_adrenaline",
+		/* pickup */	"Regen",
+		/* width */		2,
+				60,
+				NULL,
+				0,
+				0,
+				NULL,
+				0,
+				/* precache */ ""
+	},
+
+	{
+		"item_shield",
+		Pickup_Shield,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/invulner/tris.md2", EF_ROTATE,
+		NULL,
+		/* icon */		"p_invulnerability",
+		/* pickup */	"Shield",
+		/* width */		2,
+				60,
+				NULL,
+				0,
+				0,
+				NULL,
+				0,
+				/* precache */ ""
+	},
+
+	{
+		"item_quick_dash",
+		Pickup_QuickDash,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/quaddama/tris.md2", EF_ROTATE,
+		NULL,
+		/* icon */		"p_quad",
+		/* pickup */	"Quick Dash",
+		/* width */		2,
+				60,
+				NULL,
+				0,
+				0,
+				NULL,
+				0,
+				/* precache */ ""
+	},
+
+	{
+		"item_ammo_regen",
+		Pickup_AmmoRegen,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/band/tris.md2", EF_ROTATE,
+		NULL,
+		/* icon */		"p_bandolier",
+		/* pickup */	"Ammo Regen",
+		/* width */		2,
+				60,
+				NULL,
+				0,
+				0,
+				NULL,
+				0,
+				/* precache */ ""
+	},
+
+	{
+		"item_mech_repair",
+		Pickup_MechRepair,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/armor/screen/tris.md2", EF_ROTATE,
+		NULL,
+		/* icon */		"i_powerscreen",
+		/* pickup */	"Mech Repair",
+		/* width */		2,
+				60,
+				NULL,
+				0,
+				0,
+				NULL,
+				0,
+				/* precache */ ""
+	},
+
+
 
 /*QUAKED item_bandolier (.3 .3 1) (-16 -16 -16) (16 16 16)
 */

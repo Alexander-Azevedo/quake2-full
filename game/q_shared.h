@@ -477,6 +477,7 @@ typedef enum
 #define	PMF_TIME_LAND		16	// pm_time is time before rejump
 #define	PMF_TIME_TELEPORT	32	// pm_time is non-moving time
 #define PMF_NO_PREDICTION	64	// temporarily disables prediction (used for grappling hook)
+#define PMF_AIR_JUMP_READY 128
 
 // this structure needs to be communicated bit-accurate
 // from the server to the client to guarantee that
@@ -502,7 +503,12 @@ typedef struct
 //
 #define	BUTTON_ATTACK		1
 #define	BUTTON_USE			2
-#define	BUTTON_ANY			128			// any key whatsoever
+#define BUTTON_MECH_SUMMON  4
+#define BUTTON_MECH_USE     8
+#define	BUTTON_ANY			128	
+#define BUTTON_DASH			16
+#define BUTTON_ROLL			32
+#define BUTTON_LONG_JUMP	64	
 
 
 // usercmd_t is sent to the server each client frame

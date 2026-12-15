@@ -382,6 +382,7 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 	int			asave;
 	int			psave;
 	int			te_sparks;
+	edict_t*	mech;
 
 	if (!targ->takedamage)
 		return;
@@ -468,6 +469,29 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 		}
 		take = 0;
 		save = damage;
+	}
+	
+	if (client && take > 0 && !(dflags & DAMAGE_NO_PROTECTION))
+	{
+		mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+
+		if (mech && mech->activator == targ)
+		{
+			mech->health -= take;
+
+			if (mech->health <= MECH_LOW_HEALTH)
+			{
+				Mech_Use(targ);
+				gi.cprintf(targ, PRINT_HIGH, "Mech disabled. Ejected!\n");
+			}
+			return;
+		}
+	}
+
+	// Shield
+	if (client && level.framenum < client->shield_until && !(dflags & DAMAGE_NO_PROTECTION))
+	{
+		take -= take / 2;
 	}
 
 	psave = CheckPowerArmor (targ, point, normal, take, dflags);

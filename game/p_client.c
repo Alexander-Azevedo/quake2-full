@@ -1559,6 +1559,36 @@ void PrintPmove (pmove_t *pm)
 	Com_Printf ("sv %3i:%i %i\n", pm->cmd.impulse, c1, c2);
 }
 
+void PlayerDash(edict_t* ent, usercmd_t* cmd)
+{
+	edict_t* mech;
+	vec3_t angles, forward, right;
+
+	if (level.time < ent->client->dash_time)
+		return;
+
+	mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+	if (mech && mech->activator == ent)
+		return;
+
+	VectorSet(angles, 0, ent->client->v_angle[YAW], 0);
+	AngleVectors(angles, forward, right, NULL);
+
+	if (cmd->forwardmove || cmd->sidemove)
+	{
+		VectorScale(forward, cmd->forwardmove, forward);
+		VectorMA(forward, cmd->sidemove, right, forward);
+		VectorNormalize(forward);
+	}
+
+	ent->velocity[0] = forward[0] * 700;
+	ent->velocity[1] = forward[1] * 700;
+	if (level.framenum < ent->client->quick_dash_until)
+		ent->client->dash_time = level.time + 0.4f;
+	else
+		ent->client->dash_time = level.time + 1.0f;
+}
+
 /*
 ==============
 ClientThink
@@ -1573,6 +1603,8 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 	edict_t	*other;
 	int		i, j;
 	pmove_t	pm;
+	int pressed;
+	edict_t* mech;
 
 	level.current_entity = ent;
 	client = ent->client;
@@ -1585,6 +1617,20 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 			&& (ucmd->buttons & BUTTON_ANY) )
 			level.exitintermission = true;
 		return;
+	}
+
+	pressed = ucmd->buttons & ~client->buttons;
+
+	if (ent->health > 0 && !client->resp.spectator)
+	{
+		if (pressed & BUTTON_MECH_SUMMON)
+			Mech_Summon(ent);
+
+		if (pressed & BUTTON_MECH_USE)
+			Mech_Use(ent);
+
+		if (pressed & BUTTON_DASH)
+			PlayerDash(ent, ucmd);
 	}
 
 	pm_passent = ent;
@@ -1626,6 +1672,50 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 
 		pm.cmd = *ucmd;
 
+		mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+		if (mech && mech->activator == ent)
+		{
+			pm.cmd.forwardmove /= 2;
+			pm.cmd.sidemove /= 2;
+			pm.cmd.upmove = 0;
+			pm.cmd.buttons &= ~BUTTON_LONG_JUMP;
+			client->roll_time = 0;
+			pm.s.pm_flags |= PMF_NO_PREDICTION;
+		}
+		else
+		{
+			if ((pressed & BUTTON_ROLL) && !client->roll_time &&
+				pm.s.pm_type == PM_NORMAL && ent->groundentity &&
+				ent->waterlevel < 2)
+			{
+				vec3_t direction;
+
+				VectorSet(direction, ent->velocity[0], ent->velocity[1], 0);
+				if (VectorNormalize(direction) >= 100)
+				{
+					pm.s.velocity[0] = (short)(direction[0] * 650 * 8);
+					pm.s.velocity[1] = (short)(direction[1] * 650 * 8);
+					client->roll_time = level.time + 0.3f;
+				}
+			}
+
+			if (client->roll_time)
+			{
+				if (level.time < client->roll_time && ent->groundentity &&
+					pm.s.pm_type == PM_NORMAL)
+				{
+					pm.cmd.upmove = -400;
+					pm.cmd.forwardmove = 0;
+					pm.cmd.sidemove = 0;
+					pm.s.pm_flags |= PMF_NO_PREDICTION;
+				}
+				else
+				{
+					client->roll_time = 0;
+					pm.s.pm_flags &= ~PMF_NO_PREDICTION;
+				}
+			}
+		}
 		pm.trace = PM_trace;	// adds default parms
 		pm.pointcontents = gi.pointcontents;
 
@@ -1761,6 +1851,42 @@ void ClientBeginServerFrame (edict_t *ent)
 		return;
 
 	client = ent->client;
+
+	int left = client->regen_until - level.framenum;
+	if (ent->health > 0 && left >= 0 && left < 200 && left % 20 == 0)
+	{
+		if (ent->health < ent->max_health)
+		{
+			ent->health += 5;
+			if (ent->health > ent->max_health)
+				ent->health = ent->max_health;
+		}
+	}
+
+	left = client->ammo_regen_until - level.framenum;
+	if (ent->health > 0 && left >= 0 && left < 200 && left % 20 == 0)
+	{
+		gitem_t* weapon = client->pers.weapon;
+		if (weapon && weapon->ammo)
+		{
+			gitem_t* ammo = FindItem(weapon->ammo);
+			if (ammo)
+				Add_Ammo(ent, ammo, 1);
+		}
+	}
+
+	left = client->mech_repair_until - level.framenum;
+	if (ent->health > 0 && left >= 0 && left < 200 && left % 20 == 0)
+	{
+		edict_t* mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+
+		if (mech && mech->health < mech->max_health)
+		{
+			mech->health += 15;
+			if (mech->health > mech->max_health)
+				mech->health = mech->max_health;
+		}
+	}
 
 	if (deathmatch->value &&
 		client->pers.spectator != client->resp.spectator &&

@@ -42,6 +42,7 @@ qboolean	menubound[256];	// if true, can't be rebound while in menu
 int		keyshift[256];		// key to map to if shift held down in console
 int		key_repeats[256];	// if > 1, it is autorepeating
 qboolean	keydown[256];
+int mech_buttons;
 
 typedef struct
 {
@@ -857,6 +858,28 @@ void Key_Event (int key, qboolean down, unsigned time)
 		return;
 	}
 
+	if (cls.key_dest == key_game && cls.state == ca_active &&
+		Q_stricmp(Cvar_VariableString("game"), "titanfall") == 0)
+	{
+		switch (key)
+		{
+		case 'r':
+			mech_buttons |= BUTTON_MECH_SUMMON;
+			return;
+		case 'e':
+			mech_buttons |= BUTTON_MECH_USE;
+			return;
+		case 'q':
+			mech_buttons |= BUTTON_DASH;
+			return;
+		case 'x':
+			mech_buttons |= BUTTON_ROLL;
+			return;
+		case 'v':
+			mech_buttons |= BUTTON_LONG_JUMP;
+			return;
+		}
+	}
 //
 // if not a consolekey, send to the interpreter no matter what mode is
 //

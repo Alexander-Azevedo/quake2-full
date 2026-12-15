@@ -942,6 +942,19 @@ void ClientCommand (edict_t *ent)
 
 	if (level.intermissiontime)
 		return;
+	// Command im using to spawn the mech in my testing
+	// Using m_tank.c and g_misc.c for a lot of references
+	if (Q_stricmp(cmd, "summonmech") == 0)
+	{
+		Mech_Summon(ent);
+		return;
+	}
+
+	if (Q_stricmp(cmd, "usemech") == 0)
+	{
+		Mech_Use(ent);
+		return;
+	}
 
 	if (Q_stricmp (cmd, "use") == 0)
 		Cmd_Use_f (ent);
@@ -989,4 +1002,89 @@ void ClientCommand (edict_t *ent)
 		Cmd_PlayerList_f(ent);
 	else	// anything that doesn't match a command will be a chat
 		Cmd_Say_f (ent, false, true);
+}
+
+void Mech_Summon(edict_t* ent)
+{
+	edict_t* mech;
+
+	mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+	if (mech)
+	{
+		if (mech->health > MECH_LOW_HEALTH)
+		{
+			gi.cprintf(ent, PRINT_HIGH, "You already have a mech.\n");
+			return;
+		}
+
+		G_FreeEdict(mech);
+	}
+
+	mech = G_Spawn();
+	mech->max_health = 500;
+	mech->health = mech->max_health;
+	VectorCopy(ent->s.origin, mech->s.origin);
+	mech->classname = "pilot_mech";
+	mech->s.origin[0] += 100;
+	mech->movetype = MOVETYPE_NONE;
+	mech->solid = SOLID_BBOX;
+	VectorSet(mech->mins, -32, -32, -16);
+	VectorSet(mech->maxs, 32, 32, 32);
+	mech->s.modelindex = gi.modelindex("models/monsters/tank/tris.md2");
+	gi.linkentity(mech);
+
+	gi.cprintf(ent, PRINT_HIGH, "Mech Spawned.\n");
+}
+
+void Mech_Use(edict_t* ent)
+{
+	edict_t* mech;
+	vec3_t offset;
+
+	mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+	if (mech == NULL)
+	{
+		gi.cprintf(ent, PRINT_HIGH, "Summon a mech first.\n");
+		return;
+	}
+
+	if (mech->activator == ent)
+
+	{
+		VectorCopy(ent->s.origin, mech->s.origin);
+		ent->s.origin[0] += 64;
+
+		mech->activator = NULL;
+		ent->client->ps.pmove.pm_flags &= ~PMF_NO_PREDICTION;
+		mech->solid = SOLID_BBOX;
+		mech->svflags &= ~SVF_NOCLIENT;
+
+		gi.cprintf(ent, PRINT_HIGH, "Exited mech.\n");
+	}
+	else
+	{
+		if (mech->health <= MECH_LOW_HEALTH)
+		{
+			gi.cprintf(ent, PRINT_HIGH, "Mech disabled. Summon a new one.\n");
+			return;
+		}
+		VectorSubtract(mech->s.origin, ent->s.origin, offset);
+		if (VectorLength(offset) > 96)
+		{
+			gi.cprintf(ent, PRINT_HIGH, "Move closer to the mech.\n");
+			return;
+		}
+
+		VectorCopy(mech->s.origin, ent->s.origin);
+
+		mech->activator = ent;
+		mech->solid = SOLID_NOT;
+		mech->svflags |= SVF_NOCLIENT;
+
+		gi.cprintf(ent, PRINT_HIGH, "Entered mech.\n");
+	}
+
+	VectorClear(ent->velocity);
+	gi.linkentity(ent);
+	gi.linkentity(mech);
 }

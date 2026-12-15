@@ -133,6 +133,7 @@ extern char		*keybindings[256];
 extern	int		key_repeats[256];
 
 extern	int	anykeydown;
+extern int mech_buttons;
 extern char chat_buffer[];
 extern	int chat_bufferlen;
 extern	qboolean	chat_team;
