@@ -899,6 +899,37 @@ void Cmd_PlayerList_f(edict_t *ent)
 	gi.cprintf(ent, PRINT_HIGH, "%s", text);
 }
 
+void Cmd_ArmoryEquip_f(edict_t* ent)
+{
+	gitem_t* weapon, * ammo;
+	int needed;
+
+	weapon = FindItem(gi.args());
+
+	if (!weapon)
+		return;
+
+	if (!(weapon->flags & IT_WEAPON))
+		return;
+
+	if (!weapon->use)
+		return;
+
+	PrecacheItem(weapon);
+
+	if (!(weapon->flags & IT_AMMO))
+		ent->client->pers.inventory[ITEM_INDEX(weapon)] = 1;
+	ammo = weapon->ammo ? FindItem(weapon->ammo) : NULL;
+	if (ammo)
+	{
+		needed = weapon->quantity -
+			ent->client->pers.inventory[ITEM_INDEX(ammo)];
+		if (needed > 0)
+			Add_Ammo(ent, ammo, needed);
+	}
+	weapon->use(ent, weapon);
+}
+
 
 /*
 =================
@@ -956,6 +987,11 @@ void ClientCommand (edict_t *ent)
 		return;
 	}
 
+	if (Q_stricmp(cmd, "armory_equip") == 0)
+	{
+		Cmd_ArmoryEquip_f(ent);
+		return;
+	}
 	if (Q_stricmp (cmd, "use") == 0)
 		Cmd_Use_f (ent);
 	else if (Q_stricmp (cmd, "drop") == 0)

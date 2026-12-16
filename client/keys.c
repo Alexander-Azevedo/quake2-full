@@ -878,6 +878,9 @@ void Key_Event (int key, qboolean down, unsigned time)
 		case 'v':
 			mech_buttons |= BUTTON_LONG_JUMP;
 			return;
+		case 'b':
+			M_Menu_Armory_f();
+			return;
 		}
 	}
 //

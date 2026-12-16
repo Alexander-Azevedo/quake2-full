@@ -571,6 +571,74 @@ void M_Menu_Multiplayer_f( void )
 	M_PushMenu( Multiplayer_MenuDraw, Multiplayer_MenuKey );
 }
 
+
+// My armory menu, copied the pause menu from above, just reworded it my guns
+menuframework_s s_armory_menu;
+const char* armory_names[] = {
+	"Blaster",
+	"Shotgun",
+	"Super Shotgun",
+	"Machinegun",
+	"Chaingun",
+	"Grenades",
+	"Grenade Launcher",
+	"Rocket Launcher",
+	"HyperBlaster",
+	"Railgun",
+	"BFG10K"
+};
+
+enum { COUNTGUNS = sizeof(armory_names) / sizeof(armory_names[0]) };
+static menuaction_s s_armory_rows[COUNTGUNS];
+
+void Armory_Equip(void* self)
+{
+	menuaction_s* row = self;
+	char* command = va("cmd armory_equip %s\n", row->generic.name);
+
+	Cbuf_AddText(command);
+	M_PopMenu();
+}
+
+void Armory_MenuInit(void)
+{
+	menuaction_s* row;
+	s_armory_menu.x = viddef.width / 2 - 64;
+	s_armory_menu.nitems = 0;
+
+	for (int i = 0; i < COUNTGUNS; i++)
+	{
+		row = &s_armory_rows[i];
+		row->generic.type = MTYPE_ACTION;
+		row->generic.flags = QMF_LEFT_JUSTIFY;
+		row->generic.name = armory_names[i];
+		row->generic.x = 0;
+		row->generic.y = i * 10;
+		row->generic.callback = Armory_Equip;
+		Menu_AddItem(&s_armory_menu, row);
+	}
+	Menu_Center(&s_armory_menu);
+}
+
+void Armory_MenuDraw(void)
+{
+	Menu_AdjustCursor(&s_armory_menu, 1);
+	Menu_Draw(&s_armory_menu);
+}
+
+const char* Armory_MenuKey(int key)
+{
+	return Default_MenuKey(&s_armory_menu, key);
+}
+
+void M_Menu_Armory_f(void)
+{
+	Armory_MenuInit();
+	M_PushMenu(Armory_MenuDraw, Armory_MenuKey);
+}
+
+
+
 /*
 =======================================================================
 
