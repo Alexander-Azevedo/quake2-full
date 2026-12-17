@@ -573,6 +573,7 @@ void M_Menu_Multiplayer_f( void )
 
 
 // My armory menu, copied the pause menu from above, just reworded it my guns
+// Using this for my help menu as well
 menuframework_s s_armory_menu;
 const char* armory_names[] = {
 	"Blaster",
@@ -637,7 +638,38 @@ void M_Menu_Armory_f(void)
 	M_PushMenu(Armory_MenuDraw, Armory_MenuKey);
 }
 
+void ModHelp_Draw(void)
+{
+	M_Print(16, 16, "TITANFALL MOD HELP");
 
+	M_PrintWhite(16, 36, "R  Summon mech");
+	M_PrintWhite(16, 48, "E  Enter or exit mech");
+	M_PrintWhite(16, 60, "B  Open Armory (Arrows and Enter)");
+	M_PrintWhite(16, 72, "Space Double jump or wall kick");
+	M_PrintWhite(16, 84, "Q  Dash");
+	M_PrintWhite(16, 96, "X  Roll while moving on ground");
+	M_PrintWhite(16, 108, "W + V  Long jump");
+	M_Print(16, 132, "PERKS LAST 20 SECONDS");
+	M_PrintWhite(16, 148, "Regen restores health");
+	M_PrintWhite(16, 160, "Ammo Regen refills current ammo");
+	M_PrintWhite(16, 172, "Quick Dash shortens cooldown");
+	M_PrintWhite(16, 184, "Shield reduces pilot damage");
+	M_PrintWhite(16, 196, "Mech Repair restores mech HP");
+
+	M_PrintWhite(16, 220, "Esc  Close Help");
+}
+
+const char* ModHelp_Key(int key)
+{
+	if (key == K_ESCAPE)
+		M_PopMenu();
+	return NULL;
+}
+
+void M_Menu_ModHelp_f(void)
+{
+	M_PushMenu(ModHelp_Draw, ModHelp_Key);
+}
 
 /*
 =======================================================================

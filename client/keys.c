@@ -881,6 +881,9 @@ void Key_Event (int key, qboolean down, unsigned time)
 		case 'b':
 			M_Menu_Armory_f();
 			return;
+		case 'y':
+			M_Menu_ModHelp_f();
+			return;
 		}
 	}
 //
