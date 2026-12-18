@@ -1325,6 +1325,7 @@ void ClientBegin (edict_t *ent)
 		ent->classname = "player";
 		InitClientResp (ent->client);
 		PutClientInServer (ent);
+		gi.centerprintf(ent, "Welcome to Titanfall in Quake 2\n" "Press Y for the Help UI\n");
 	}
 
 	if (level.intermissiontime)

@@ -379,12 +379,16 @@ void G_SetStats (edict_t *ent)
 	gitem_t		*item;
 	int			index, cells;
 	int			power_armor_type;
+	edict_t*	mech;
 
 	//
 	// health
 	//
 	ent->client->ps.stats[STAT_HEALTH_ICON] = level.pic_health;
 	ent->client->ps.stats[STAT_HEALTH] = ent->health;
+	mech = G_Find(NULL, FOFS(classname), "pilot_mech");
+	if (mech && mech->activator == ent)
+		ent->client->ps.stats[STAT_HEALTH] = mech->health;
 
 	//
 	// ammo
